@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 
 export default function Home() {
   const [showSessionForm, setShowSessionForm] = useState(false);
+  const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const queryClient = useQueryClient();
 
@@ -89,7 +90,14 @@ export default function Home() {
         <VenueMap venues={venues} />
       </section>
 
-      <VenueList venues={venues} onTrackSession={() => setShowSessionForm(true)} onLoadVenues={handleScrapeVenues} />
+      <VenueList 
+        venues={venues} 
+        onTrackSession={(venue) => {
+          setSelectedVenue(venue);
+          setShowSessionForm(true);
+        }} 
+        onLoadVenues={handleScrapeVenues} 
+      />
 
       {recentSessions.length > 0 && (
         <section className="bg-white rounded-lg card-shadow mb-8">
@@ -165,7 +173,11 @@ export default function Home() {
           </DialogHeader>
           <SessionForm 
             venues={venues} 
-            onSuccess={() => setShowSessionForm(false)} 
+            selectedVenue={selectedVenue}
+            onSuccess={() => {
+              setShowSessionForm(false);
+              setSelectedVenue(null);
+            }} 
           />
         </DialogContent>
       </Dialog>

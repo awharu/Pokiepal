@@ -24,6 +24,7 @@ type SessionFormData = z.infer<typeof sessionFormSchema>;
 interface SessionFormProps {
   venues: Venue[];
   onSuccess?: () => void;
+  selectedVenue?: Venue | null;
 }
 
 const gameTypes = [
@@ -38,7 +39,7 @@ const gameTypes = [
   "Other"
 ];
 
-export default function SessionForm({ venues, onSuccess }: SessionFormProps) {
+export default function SessionForm({ venues, onSuccess, selectedVenue }: SessionFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -46,6 +47,7 @@ export default function SessionForm({ venues, onSuccess }: SessionFormProps) {
   const form = useForm<SessionFormData>({
     resolver: zodResolver(sessionFormSchema),
     defaultValues: {
+      venueId: selectedVenue?.id || "",
       date: new Date().toISOString().split('T')[0],
       startTime: new Date().toTimeString().slice(0, 5),
       amountSpent: "",
