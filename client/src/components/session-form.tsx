@@ -85,11 +85,20 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
     setIsSubmitting(true);
     
     try {
+      // Convert the date string to ISO format for the server
+      const dateObj = new Date(data.date);
+      dateObj.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
+      
       const sessionData: InsertSession = {
-        ...data,
-        date: new Date(data.date),
+        venueId: data.venueId,
+        date: dateObj.toISOString(),
+        startTime: data.startTime,
+        gameType: data.gameType,
         amountSpent: data.amountSpent,
         amountWon: data.amountWon || "0",
+        durationHours: data.durationHours || 0,
+        durationMinutes: data.durationMinutes || 0,
+        notes: data.notes || "",
       };
       
       await createSessionMutation.mutateAsync(sessionData);

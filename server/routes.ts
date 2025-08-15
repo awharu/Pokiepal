@@ -108,7 +108,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create session
   app.post("/api/sessions", async (req, res) => {
     try {
-      const result = insertSessionSchema.safeParse(req.body);
+      // Convert date string to Date object before validation
+      const processedBody = {
+        ...req.body,
+        date: req.body.date ? new Date(req.body.date) : undefined
+      };
+      
+      const result = insertSessionSchema.safeParse(processedBody);
       if (!result.success) {
         return res.status(400).json({ 
           message: "Invalid session data", 
