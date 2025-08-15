@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Venue, type Session } from "@shared/schema";
 import StatsCards from "@/components/stats-cards";
 import VenueMap from "@/components/venue-map";
@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 export default function Home() {
   const [showSessionForm, setShowSessionForm] = useState(false);
   const [venues, setVenues] = useState<Venue[]>([]);
+  const queryClient = useQueryClient();
 
   const { data: venuesData, isLoading: venuesLoading } = useQuery<Venue[]>({
     queryKey: ["/api/venues"],
@@ -27,15 +28,18 @@ export default function Home() {
 
   // Auto-scrape venues on first load if none exist
   useEffect(() => {
-    if (venuesData && venuesData.length === 0) {
-      fetch("/api/venues/scrape", { method: "GET" })
-        .then(() => {
-          // Refetch venues after scraping
-          window.location.reload();
-        })
-        .catch(console.error);
-    } else if (venuesData) {
+    if (venuesData) {
       setVenues(venuesData);
+      // Only scrape once if no venues exist
+      if (venuesData.length === 0 && !sessionStorage.getItem('scraped_v2')) {
+        sessionStorage.setItem('scraped_v2', 'true');
+        fetch("/api/venues/scrape", { method: "GET" })
+          .then(() => {
+            // Use React Query to refetch instead of page reload
+            queryClient.invalidateQueries({ queryKey: ["/api/venues"] });
+          })
+          .catch(console.error);
+      }
     }
   }, [venuesData]);
 
@@ -66,10 +70,11 @@ export default function Home() {
                 <select 
                   className="rounded-md border-gray-300 text-sm focus:border-primary focus:ring-primary"
                   data-testid="select-radius"
+                  defaultValue="20"
                 >
                   <option value="5">5 km</option>
                   <option value="10">10 km</option>
-                  <option value="20" selected>20 km</option>
+                  <option value="20">20 km</option>
                   <option value="50">50 km</option>
                 </select>
               </div>
