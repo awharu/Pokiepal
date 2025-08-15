@@ -28,11 +28,12 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Hot module replacement via Vite integration in development mode
 
 ### Data Storage Solutions
-- **Primary Database**: PostgreSQL configured for production use
+- **Primary Database**: PostgreSQL configured for production use (implemented January 2025)
 - **ORM**: Drizzle ORM with Zod schema validation for type-safe database operations
 - **Connection**: Neon Database serverless PostgreSQL for cloud deployment
 - **Migrations**: Drizzle Kit for database schema migrations and management
-- **Development Fallback**: In-memory storage implementation for development/testing scenarios
+- **Storage Implementation**: DatabaseStorage class using Drizzle ORM for all venue and session operations
+- **Data Persistence**: All venue data from pokiesnearme.co.nz is stored permanently in PostgreSQL database
 
 ### Database Schema Design
 - **Venues Table**: Stores venue information including name, address, coordinates, machine count, ratings, and contact details

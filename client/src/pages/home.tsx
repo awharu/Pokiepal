@@ -26,24 +26,22 @@ export default function Home() {
     queryKey: ["/api/analytics"],
   });
 
-  // Auto-scrape venues on first load if none exist
+  // Set venues when data loads
   useEffect(() => {
     if (venuesData) {
       setVenues(venuesData);
-      // Only scrape once if no venues exist
-      if (venuesData.length === 0 && !sessionStorage.getItem('scraped_v3')) {
-        sessionStorage.setItem('scraped_v3', 'true');
-        fetch("/api/venues/scrape", { method: "GET" })
-          .then(() => {
-            // Use React Query to refetch instead of page reload
-            queryClient.invalidateQueries({ queryKey: ["/api/venues"] });
-          })
-          .catch(console.error);
-      }
     }
   }, [venuesData]);
 
   const recentSessions = sessionsData?.slice(0, 3) || [];
+
+  const handleScrapeVenues = () => {
+    fetch("/api/venues/scrape", { method: "GET" })
+      .then(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/venues"] });
+      })
+      .catch(console.error);
+  };
 
   if (venuesLoading) {
     return (
@@ -91,7 +89,7 @@ export default function Home() {
         <VenueMap venues={venues} />
       </section>
 
-      <VenueList venues={venues} onTrackSession={() => setShowSessionForm(true)} />
+      <VenueList venues={venues} onTrackSession={() => setShowSessionForm(true)} onLoadVenues={handleScrapeVenues} />
 
       {recentSessions.length > 0 && (
         <section className="bg-white rounded-lg card-shadow mb-8">

@@ -5,9 +5,10 @@ import { MapPin, Clock, Gamepad2, Star } from "lucide-react";
 interface VenueListProps {
   venues: Venue[];
   onTrackSession: (venue: Venue) => void;
+  onLoadVenues?: () => void;
 }
 
-export default function VenueList({ venues, onTrackSession }: VenueListProps) {
+export default function VenueList({ venues, onTrackSession, onLoadVenues }: VenueListProps) {
   if (venues.length === 0) {
     return (
       <section className="bg-white rounded-lg card-shadow mb-8">
@@ -19,9 +20,18 @@ export default function VenueList({ venues, onTrackSession }: VenueListProps) {
             <MapPin className="h-16 w-16 mx-auto" />
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">No venues found</h3>
-          <p className="text-gray-600">
-            We're loading venue data from pokiesnearme.co.nz. Please check back in a moment.
+          <p className="text-gray-600 mb-4">
+            Click the button below to load pokies venues from across New Zealand.
           </p>
+          {onLoadVenues && (
+            <Button 
+              onClick={onLoadVenues}
+              className="bg-primary hover:bg-primary-dark"
+              data-testid="button-load-venues"
+            >
+              Load Pokies Venues
+            </Button>
+          )}
         </div>
       </section>
     );

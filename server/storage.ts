@@ -1,4 +1,6 @@
-import { type Venue, type InsertVenue, type Session, type InsertSession } from "@shared/schema";
+import { venues, sessions, type Venue, type InsertVenue, type Session, type InsertSession } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -28,77 +30,71 @@ export interface IStorage {
   }>;
 }
 
-export class MemStorage implements IStorage {
-  private venues: Map<string, Venue>;
-  private sessions: Map<string, Session>;
-
-  constructor() {
-    this.venues = new Map();
-    this.sessions = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getVenues(): Promise<Venue[]> {
-    return Array.from(this.venues.values());
+    return await db.select().from(venues);
   }
 
   async getVenue(id: string): Promise<Venue | undefined> {
-    return this.venues.get(id);
+    const [venue] = await db.select().from(venues).where(eq(venues.id, id));
+    return venue || undefined;
   }
 
   async createVenue(insertVenue: InsertVenue): Promise<Venue> {
     const id = insertVenue.name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
-    const venue: Venue = { ...insertVenue, id };
-    this.venues.set(id, venue);
+    const [venue] = await db
+      .insert(venues)
+      .values({ ...insertVenue, id })
+      .returning();
     return venue;
   }
 
   async updateVenue(id: string, venueUpdate: Partial<InsertVenue>): Promise<Venue | undefined> {
-    const venue = this.venues.get(id);
-    if (!venue) return undefined;
-    
-    const updatedVenue = { ...venue, ...venueUpdate };
-    this.venues.set(id, updatedVenue);
-    return updatedVenue;
+    const [updatedVenue] = await db
+      .update(venues)
+      .set(venueUpdate)
+      .where(eq(venues.id, id))
+      .returning();
+    return updatedVenue || undefined;
   }
 
   async getSessions(): Promise<Session[]> {
-    return Array.from(this.sessions.values()).sort((a, b) => 
-      new Date(b.date).getTime() - new Date(a.date).getTime()
-    );
+    return await db.select().from(sessions).orderBy(desc(sessions.date));
   }
 
   async getSession(id: string): Promise<Session | undefined> {
-    return this.sessions.get(id);
+    const [session] = await db.select().from(sessions).where(eq(sessions.id, id));
+    return session || undefined;
   }
 
   async getSessionsByVenue(venueId: string): Promise<Session[]> {
-    return Array.from(this.sessions.values())
-      .filter(session => session.venueId === venueId)
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.venueId, venueId))
+      .orderBy(desc(sessions.date));
   }
 
   async createSession(insertSession: InsertSession): Promise<Session> {
-    const id = randomUUID();
-    const session: Session = { 
-      ...insertSession, 
-      id,
-      createdAt: new Date()
-    };
-    this.sessions.set(id, session);
+    const [session] = await db
+      .insert(sessions)
+      .values(insertSession)
+      .returning();
     return session;
   }
 
   async updateSession(id: string, sessionUpdate: Partial<InsertSession>): Promise<Session | undefined> {
-    const session = this.sessions.get(id);
-    if (!session) return undefined;
-    
-    const updatedSession = { ...session, ...sessionUpdate };
-    this.sessions.set(id, updatedSession);
-    return updatedSession;
+    const [updatedSession] = await db
+      .update(sessions)
+      .set(sessionUpdate)
+      .where(eq(sessions.id, id))
+      .returning();
+    return updatedSession || undefined;
   }
 
   async deleteSession(id: string): Promise<boolean> {
-    return this.sessions.delete(id);
+    const result = await db.delete(sessions).where(eq(sessions.id, id));
+    return result.rowCount > 0;
   }
 
   async getSessionStats(): Promise<{
@@ -110,22 +106,22 @@ export class MemStorage implements IStorage {
     bestWin: number;
     monthlySpent: number;
   }> {
-    const sessions = Array.from(this.sessions.values());
+    const allSessions = await db.select().from(sessions);
     const now = new Date();
-    const thisMonth = sessions.filter(s => {
+    const thisMonth = allSessions.filter(s => {
       const sessionDate = new Date(s.date);
       return sessionDate.getMonth() === now.getMonth() && 
              sessionDate.getFullYear() === now.getFullYear();
     });
 
-    const totalSpent = sessions.reduce((sum, s) => sum + parseFloat(s.amountSpent || "0"), 0);
-    const totalWon = sessions.reduce((sum, s) => sum + parseFloat(s.amountWon || "0"), 0);
+    const totalSpent = allSessions.reduce((sum, s) => sum + parseFloat(s.amountSpent || "0"), 0);
+    const totalWon = allSessions.reduce((sum, s) => sum + parseFloat(s.amountWon || "0"), 0);
     const monthlySpent = thisMonth.reduce((sum, s) => sum + parseFloat(s.amountSpent || "0"), 0);
-    const bestWin = sessions.reduce((max, s) => Math.max(max, parseFloat(s.amountWon || "0")), 0);
-    const uniqueVenues = new Set(sessions.map(s => s.venueId)).size;
+    const bestWin = allSessions.reduce((max, s) => Math.max(max, parseFloat(s.amountWon || "0")), 0);
+    const uniqueVenues = new Set(allSessions.map(s => s.venueId)).size;
 
     return {
-      totalSessions: sessions.length,
+      totalSessions: allSessions.length,
       totalSpent,
       totalWon,
       netLoss: totalSpent - totalWon,
@@ -136,4 +132,4 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
