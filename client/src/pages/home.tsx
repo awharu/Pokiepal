@@ -31,8 +31,8 @@ export default function Home() {
     if (venuesData) {
       setVenues(venuesData);
       // Only scrape once if no venues exist
-      if (venuesData.length === 0 && !sessionStorage.getItem('scraped_v2')) {
-        sessionStorage.setItem('scraped_v2', 'true');
+      if (venuesData.length === 0 && !sessionStorage.getItem('scraped_v3')) {
+        sessionStorage.setItem('scraped_v3', 'true');
         fetch("/api/venues/scrape", { method: "GET" })
           .then(() => {
             // Use React Query to refetch instead of page reload
