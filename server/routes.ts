@@ -54,6 +54,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create custom venue
+  app.post("/api/venues/custom", async (req, res) => {
+    try {
+      const { name, address } = req.body;
+      
+      if (!name || !address) {
+        return res.status(400).json({ message: "Name and address are required" });
+      }
+      
+      // Create venue ID from name
+      const venueId = name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-custom-' + Date.now();
+      
+      const customVenueData = {
+        name,
+        address,
+        latitude: "-36.8485", // Default Auckland latitude
+        longitude: "174.7633", // Default Auckland longitude
+        machineCount: 0, // Custom venues don't have machine count
+        rating: null,
+        reviewCount: null,
+        openingHours: null,
+        phone: null,
+        website: null,
+        suburb: address.split(',')[1]?.trim() || "Custom",
+        city: address.split(',')[2]?.trim() || "Auckland",
+      };
+      
+      const venue = await storage.createVenue(customVenueData);
+      res.status(201).json(venue);
+    } catch (error) {
+      console.error('Error creating custom venue:', error);
+      res.status(500).json({ message: "Failed to create custom venue" });
+    }
+  });
+
   // Get venue by ID
   app.get("/api/venues/:id", async (req, res) => {
     try {

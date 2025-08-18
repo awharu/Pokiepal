@@ -17,6 +17,17 @@ const sessionFormSchema = insertSessionSchema.extend({
   date: z.string().min(1, "Date is required"),
   amountSpent: z.string().min(1, "Amount spent is required"),
   amountWon: z.string().optional(),
+  customVenueName: z.string().optional(),
+  customVenueAddress: z.string().optional(),
+}).refine((data) => {
+  if (data.venueId === "custom") {
+    return data.customVenueName && data.customVenueName.trim() !== "" && 
+           data.customVenueAddress && data.customVenueAddress.trim() !== "";
+  }
+  return true;
+}, {
+  message: "Custom venue name and address are required",
+  path: ["customVenueName"],
 });
 
 type SessionFormData = z.infer<typeof sessionFormSchema>;
@@ -41,6 +52,7 @@ const gameTypes = [
 
 export default function SessionForm({ venues, onSuccess, selectedVenue }: SessionFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCustomLocation, setIsCustomLocation] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -55,6 +67,8 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
       durationHours: 0,
       durationMinutes: 0,
       notes: "",
+      customVenueName: "",
+      customVenueAddress: "",
     },
   });
 
@@ -85,13 +99,28 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
     setIsSubmitting(true);
     
     try {
+      let venueId = data.venueId;
+      
+      // If custom location, create the venue first
+      if (data.venueId === "custom" && data.customVenueName && data.customVenueAddress) {
+        const customVenueResponse = await apiRequest("POST", "/api/venues/custom", {
+          name: data.customVenueName,
+          address: data.customVenueAddress,
+        });
+        const customVenue = await customVenueResponse.json();
+        venueId = customVenue.id;
+        
+        // Invalidate venues query to refresh the list
+        queryClient.invalidateQueries({ queryKey: ["/api/venues"] });
+      }
+      
       // Convert the date string to ISO format for the server
       const dateObj = new Date(data.date);
       dateObj.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
       
       const sessionData: InsertSession = {
-        venueId: data.venueId,
-        date: dateObj.toISOString(),
+        venueId: venueId,
+        date: dateObj,
         startTime: data.startTime,
         gameType: data.gameType,
         amountSpent: data.amountSpent,
@@ -118,13 +147,22 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
           render={({ field }) => (
             <FormItem>
               <FormLabel>Venue</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select 
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  setIsCustomLocation(value === "custom");
+                }} 
+                value={field.value}
+              >
                 <FormControl>
                   <SelectTrigger data-testid="select-venue">
                     <SelectValue placeholder="Select a venue..." />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  <SelectItem value="custom" className="font-semibold text-orange-600">
+                    + Add Custom Location
+                  </SelectItem>
                   {venues.map((venue) => (
                     <SelectItem key={venue.id} value={venue.id}>
                       {venue.name}
@@ -136,6 +174,46 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
             </FormItem>
           )}
         />
+        
+        {isCustomLocation && (
+          <div className="space-y-4 p-4 bg-orange-50 rounded-lg border border-orange-200">
+            <FormField
+              control={form.control}
+              name="customVenueName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Custom Venue Name</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="e.g. Local RSA Club" 
+                      {...field} 
+                      data-testid="input-custom-venue-name"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="customVenueAddress"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="e.g. 123 Main Street, Auckland" 
+                      {...field}
+                      data-testid="input-custom-venue-address"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <FormField
@@ -251,6 +329,7 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
                       max="23" 
                       placeholder="Hours"
                       {...field}
+                      value={field.value || ""}
                       onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                       data-testid="input-duration-hours"
                     />
@@ -271,6 +350,7 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
                       max="59" 
                       placeholder="Minutes"
                       {...field}
+                      value={field.value || ""}
                       onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                       data-testid="input-duration-minutes"
                     />
@@ -292,7 +372,8 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
                 <Textarea 
                   rows={3} 
                   placeholder="Any additional notes about this session..."
-                  {...field} 
+                  {...field}
+                  value={field.value || ""}
                   data-testid="textarea-notes"
                 />
               </FormControl>
