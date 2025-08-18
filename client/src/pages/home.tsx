@@ -9,10 +9,25 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
+// Calculate distance between two points using Haversine formula
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371; // Radius of Earth in kilometers
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
 export default function Home() {
   const [showSessionForm, setShowSessionForm] = useState(false);
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [selectedRadius, setSelectedRadius] = useState(20); // Default 20km
   const queryClient = useQueryClient();
 
   const { data: venuesData, isLoading: venuesLoading } = useQuery<Venue[]>({
@@ -27,12 +42,57 @@ export default function Home() {
     queryKey: ["/api/analytics"],
   });
 
-  // Set venues when data loads
+  // Get user location on mount
   useEffect(() => {
-    if (venuesData) {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+        },
+        (error) => {
+          // Default to Auckland if geolocation fails
+          setUserLocation({
+            lat: -36.8485,
+            lng: 174.7633
+          });
+        }
+      );
+    } else {
+      // Default to Auckland
+      setUserLocation({
+        lat: -36.8485,
+        lng: 174.7633
+      });
+    }
+  }, []);
+
+  // Filter venues based on distance
+  useEffect(() => {
+    if (venuesData && userLocation) {
+      const filteredVenues = venuesData.filter(venue => {
+        const venueLat = parseFloat(venue.latitude);
+        const venueLng = parseFloat(venue.longitude);
+        
+        if (isNaN(venueLat) || isNaN(venueLng)) return false;
+        
+        const distance = calculateDistance(
+          userLocation.lat,
+          userLocation.lng,
+          venueLat,
+          venueLng
+        );
+        
+        return distance <= selectedRadius;
+      });
+      
+      setVenues(filteredVenues);
+    } else if (venuesData) {
       setVenues(venuesData);
     }
-  }, [venuesData]);
+  }, [venuesData, userLocation, selectedRadius]);
 
   const recentSessions = sessionsData?.slice(0, 3) || [];
 
@@ -69,7 +129,8 @@ export default function Home() {
                 <select 
                   className="rounded-md border-gray-300 text-sm focus:border-primary focus:ring-primary"
                   data-testid="select-radius"
-                  defaultValue="20"
+                  value={selectedRadius}
+                  onChange={(e) => setSelectedRadius(parseInt(e.target.value))}
                 >
                   <option value="5">5 km</option>
                   <option value="10">10 km</option>
@@ -77,13 +138,9 @@ export default function Home() {
                   <option value="50">50 km</option>
                 </select>
               </div>
-              <Button 
-                className="bg-primary hover:bg-primary-dark"
-                data-testid="button-find-location"
-              >
-                <i className="fas fa-location-arrow mr-2"></i>
-                Find Me
-              </Button>
+              <span className="text-sm text-gray-600">
+                Showing {venues.length} venue{venues.length !== 1 ? 's' : ''} within {selectedRadius}km
+              </span>
             </div>
           </div>
         </div>
@@ -167,12 +224,12 @@ export default function Home() {
             <Plus className="h-6 w-6" />
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto z-[100]">
           <DialogHeader>
             <DialogTitle>Track New Session</DialogTitle>
           </DialogHeader>
           <SessionForm 
-            venues={venues} 
+            venues={venuesData || []} 
             selectedVenue={selectedVenue}
             onSuccess={() => {
               setShowSessionForm(false);
