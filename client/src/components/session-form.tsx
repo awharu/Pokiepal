@@ -17,7 +17,7 @@ const sessionFormSchema = z.object({
   venueId: z.string().min(1, "Please select a venue"),
   date: z.string().min(1, "Date is required"),
   startTime: z.string().min(1, "Start time is required"),
-  gameType: z.string().optional(),
+  gameType: z.string().optional().or(z.literal("")),
   amountSpent: z.string().min(1, "Amount spent is required"),
   amountWon: z.string().optional(),
   durationHours: z.number().optional(),
@@ -131,7 +131,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
         venueId: venueId,
         date: dateObj,
         startTime: data.startTime,
-        gameType: data.gameType,
+        gameType: data.gameType || null,
         amountSpent: data.amountSpent,
         amountWon: data.amountWon || "0",
         durationHours: data.durationHours || 0,
@@ -155,7 +155,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
           name="venueId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Venue</FormLabel>
+              <FormLabel>Venue *</FormLabel>
               <Select 
                 onValueChange={(value) => {
                   field.onChange(value);
@@ -172,21 +172,23 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
                   <SelectItem value="custom" className="font-semibold text-orange-600">
                     + Add Custom Location
                   </SelectItem>
-                  {venues.length === 0 ? (
-                    <SelectItem value="loading" disabled>
-                      Loading venues...
-                    </SelectItem>
-                  ) : (
+                  {venues && venues.length > 0 ? (
                     venues.map((venue) => (
                       <SelectItem key={venue.id} value={venue.id}>
-                        {venue.name}
-                        {venue.distance !== undefined && venue.distance < 999999 && (
-                          <span className="text-gray-500 ml-2">
-                            ({venue.distance.toFixed(1)}km away)
-                          </span>
-                        )}
+                        <span className="flex items-center">
+                          {venue.name}
+                          {venue.distance !== undefined && venue.distance < 999999 && (
+                            <span className="text-gray-500 ml-2 text-sm">
+                              ({venue.distance.toFixed(1)}km)
+                            </span>
+                          )}
+                        </span>
                       </SelectItem>
                     ))
+                  ) : (
+                    <SelectItem value="_no_venues" disabled>
+                      No venues available
+                    </SelectItem>
                   )}
                 </SelectContent>
               </Select>
@@ -202,7 +204,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
               name="customVenueName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Custom Venue Name</FormLabel>
+                  <FormLabel>Custom Venue Name *</FormLabel>
                   <FormControl>
                     <Input 
                       placeholder="e.g. Local RSA Club" 
@@ -220,7 +222,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
               name="customVenueAddress"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Address</FormLabel>
+                  <FormLabel>Address *</FormLabel>
                   <FormControl>
                     <Input 
                       placeholder="e.g. 123 Main Street, Auckland" 
@@ -241,7 +243,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
             name="date"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Date</FormLabel>
+                <FormLabel>Date *</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} data-testid="input-date" />
                 </FormControl>
@@ -255,7 +257,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
             name="startTime"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Start Time</FormLabel>
+                <FormLabel>Start Time *</FormLabel>
                 <FormControl>
                   <Input type="time" {...field} data-testid="input-start-time" />
                 </FormControl>
@@ -270,14 +272,15 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
           name="gameType"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Game Type</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <FormLabel>Game Type (Optional)</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value || ""}>
                 <FormControl>
                   <SelectTrigger data-testid="select-game-type">
-                    <SelectValue placeholder="Select game type..." />
+                    <SelectValue placeholder="Select game type (optional)..." />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  <SelectItem value="">None</SelectItem>
                   {gameTypes.map((game) => (
                     <SelectItem key={game} value={game}>
                       {game}
@@ -296,7 +299,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
             name="amountSpent"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount Spent ($)</FormLabel>
+                <FormLabel>Amount Spent ($) *</FormLabel>
                 <FormControl>
                   <Input 
                     type="number" 
