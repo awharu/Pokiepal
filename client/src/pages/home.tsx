@@ -26,6 +26,7 @@ export default function Home() {
   const [showSessionForm, setShowSessionForm] = useState(false);
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [sortedVenuesForForm, setSortedVenuesForForm] = useState<Venue[]>([]);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedRadius, setSelectedRadius] = useState(20); // Default 20km
   const queryClient = useQueryClient();
@@ -38,7 +39,15 @@ export default function Home() {
     queryKey: ["/api/sessions"],
   });
 
-  const { data: analytics } = useQuery({
+  const { data: analytics } = useQuery<{
+    totalSessions: number;
+    totalSpent: number;
+    totalWon: number;
+    netLoss: number;
+    uniqueVenues: number;
+    bestWin: number;
+    monthlySpent: number;
+  }>({
     queryKey: ["/api/analytics"],
   });
 
@@ -69,14 +78,17 @@ export default function Home() {
     }
   }, []);
 
-  // Filter venues based on distance
+  // Filter venues based on distance and sort them
   useEffect(() => {
     if (venuesData && userLocation) {
-      const filteredVenues = venuesData.filter(venue => {
+      // Add distance to each venue
+      const venuesWithDistance = venuesData.map(venue => {
         const venueLat = parseFloat(venue.latitude);
         const venueLng = parseFloat(venue.longitude);
         
-        if (isNaN(venueLat) || isNaN(venueLng)) return false;
+        if (isNaN(venueLat) || isNaN(venueLng)) {
+          return { ...venue, distance: 999999 }; // Put invalid locations at the end
+        }
         
         const distance = calculateDistance(
           userLocation.lat,
@@ -85,12 +97,22 @@ export default function Home() {
           venueLng
         );
         
-        return distance <= selectedRadius;
+        return { ...venue, distance };
       });
+      
+      // Sort all venues by distance for the form dropdown
+      const sortedAll = [...venuesWithDistance].sort((a, b) => a.distance - b.distance);
+      setSortedVenuesForForm(sortedAll);
+      
+      // Filter venues for map display based on selected radius
+      const filteredVenues = venuesWithDistance
+        .filter(venue => venue.distance <= selectedRadius)
+        .sort((a, b) => a.distance - b.distance);
       
       setVenues(filteredVenues);
     } else if (venuesData) {
       setVenues(venuesData);
+      setSortedVenuesForForm(venuesData);
     }
   }, [venuesData, userLocation, selectedRadius]);
 
@@ -229,7 +251,7 @@ export default function Home() {
             <DialogTitle>Track New Session</DialogTitle>
           </DialogHeader>
           <SessionForm 
-            venues={venuesData || []} 
+            venues={sortedVenuesForForm} 
             selectedVenue={selectedVenue}
             onSuccess={() => {
               setShowSessionForm(false);

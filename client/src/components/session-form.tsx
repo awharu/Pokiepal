@@ -39,7 +39,7 @@ const sessionFormSchema = z.object({
 type SessionFormData = z.infer<typeof sessionFormSchema>;
 
 interface SessionFormProps {
-  venues?: Venue[];
+  venues?: (Venue & { distance?: number })[];
   onSuccess?: () => void;
   onCancel?: () => void;
   selectedVenue?: Venue | null;
@@ -172,11 +172,22 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
                   <SelectItem value="custom" className="font-semibold text-orange-600">
                     + Add Custom Location
                   </SelectItem>
-                  {venues.map((venue) => (
-                    <SelectItem key={venue.id} value={venue.id}>
-                      {venue.name}
+                  {venues.length === 0 ? (
+                    <SelectItem value="loading" disabled>
+                      Loading venues...
                     </SelectItem>
-                  ))}
+                  ) : (
+                    venues.map((venue) => (
+                      <SelectItem key={venue.id} value={venue.id}>
+                        {venue.name}
+                        {venue.distance !== undefined && venue.distance < 999999 && (
+                          <span className="text-gray-500 ml-2">
+                            ({venue.distance.toFixed(1)}km away)
+                          </span>
+                        )}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
               <FormMessage />
