@@ -83,22 +83,27 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
   const createSessionMutation = useMutation({
     mutationFn: async (data: any) => {
       const response = await apiRequest("POST", "/api/sessions", data);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create session");
+      }
       return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/analytics"] });
       toast({
-        title: "Session recorded",
+        title: "Success!",
         description: "Your gambling session has been successfully tracked.",
       });
       form.reset();
       onSuccess?.();
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error("Session creation error:", error);
       toast({
         title: "Error",
-        description: "Failed to record session. Please try again.",
+        description: error.message || "Failed to record session. Please try again.",
         variant: "destructive",
       });
     },
@@ -140,10 +145,15 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
       };
       
       await createSessionMutation.mutateAsync(sessionData);
-    } catch (error) {
-      console.error("Error creating session:", error);
-    } finally {
       setIsSubmitting(false);
+    } catch (error: any) {
+      console.error("Error creating session:", error);
+      setIsSubmitting(false);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to record session. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
