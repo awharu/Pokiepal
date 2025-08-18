@@ -273,14 +273,13 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
           render={({ field }) => (
             <FormItem>
               <FormLabel>Game Type (Optional)</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value || ""}>
+              <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger data-testid="select-game-type">
                     <SelectValue placeholder="Select game type (optional)..." />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
                   {gameTypes.map((game) => (
                     <SelectItem key={game} value={game}>
                       {game}
