@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Session, type Venue } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { isUnauthorizedError } from "@/lib/authUtils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +20,21 @@ export default function SessionsPage() {
   const [editingSession, setEditingSession] = useState<Session | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+    }
+  }, [isAuthenticated, authLoading, toast]);
 
   const { data: sessions, isLoading: sessionsLoading } = useQuery<Session[]>({
     queryKey: ["/api/sessions"],
@@ -48,7 +65,18 @@ export default function SessionsPage() {
         description: "The gambling session has been removed from your history.",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
       toast({
         title: "Error",
         description: "Failed to delete session. Please try again.",
@@ -161,15 +189,15 @@ export default function SessionsPage() {
               <CardDescription>Net Profit/Loss</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className={`text-2xl font-bold ${analytics?.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                ${analytics?.netProfit?.toFixed(2) || "0.00"}
+              <div className={`text-2xl font-bold ${(analytics?.netProfit ?? 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                ${(analytics?.netProfit ?? 0).toFixed(2)}
               </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Warning if significant losses */}
-        {analytics?.netProfit < -100 && (
+        {analytics && analytics.netProfit && analytics.netProfit < -100 && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
             <div className="flex items-start">
               <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 mr-3" />

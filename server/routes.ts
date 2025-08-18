@@ -3,8 +3,23 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertVenueSchema, insertSessionSchema } from "@shared/schema";
 import { scrapeAllVenues, BACKUP_VENUES } from "./scraper";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
   
   // Scrape venues from multiple sources
   app.get("/api/venues/scrape", async (req, res) => {
@@ -120,32 +135,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all sessions
-  app.get("/api/sessions", async (req, res) => {
+  // Get all sessions for authenticated user
+  app.get("/api/sessions", isAuthenticated, async (req: any, res) => {
     try {
-      const sessions = await storage.getSessions();
+      const userId = req.user.claims.sub;
+      const sessions = await storage.getSessions(userId);
       res.json(sessions);
     } catch (error) {
+      console.error("Error fetching sessions:", error);
       res.status(500).json({ message: "Failed to fetch sessions" });
     }
   });
 
-  // Get sessions by venue
-  app.get("/api/sessions/venue/:venueId", async (req, res) => {
+  // Get sessions by venue for authenticated user
+  app.get("/api/sessions/venue/:venueId", isAuthenticated, async (req: any, res) => {
     try {
-      const sessions = await storage.getSessionsByVenue(req.params.venueId);
+      const userId = req.user.claims.sub;
+      const sessions = await storage.getSessionsByVenue(req.params.venueId, userId);
       res.json(sessions);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch venue sessions" });
     }
   });
 
-  // Create session
-  app.post("/api/sessions", async (req, res) => {
+  // Create session for authenticated user
+  app.post("/api/sessions", isAuthenticated, async (req: any, res) => {
     try {
-      // Convert date string to Date object before validation
+      const userId = req.user.claims.sub;
+      
+      // Convert date string to Date object and add userId
       const processedBody = {
         ...req.body,
+        userId,
         date: req.body.date ? new Date(req.body.date) : undefined
       };
       
@@ -160,14 +181,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const session = await storage.createSession(result.data);
       res.status(201).json(session);
     } catch (error) {
+      console.error("Error creating session:", error);
       res.status(500).json({ message: "Failed to create session" });
     }
   });
 
-  // Update session
-  app.patch("/api/sessions/:id", async (req, res) => {
+  // Update session for authenticated user
+  app.patch("/api/sessions/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const session = await storage.updateSession(req.params.id, req.body);
+      const userId = req.user.claims.sub;
+      const session = await storage.updateSession(req.params.id, userId, req.body);
       if (!session) {
         return res.status(404).json({ message: "Session not found" });
       }
@@ -177,10 +200,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Delete session
-  app.delete("/api/sessions/:id", async (req, res) => {
+  // Delete session for authenticated user
+  app.delete("/api/sessions/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const deleted = await storage.deleteSession(req.params.id);
+      const userId = req.user.claims.sub;
+      const deleted = await storage.deleteSession(req.params.id, userId);
       if (!deleted) {
         return res.status(404).json({ message: "Session not found" });
       }
@@ -190,12 +214,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get analytics/stats
-  app.get("/api/analytics", async (req, res) => {
+  // Get analytics/stats for authenticated user
+  app.get("/api/analytics", isAuthenticated, async (req: any, res) => {
     try {
-      const stats = await storage.getSessionStats();
+      const userId = req.user.claims.sub;
+      const stats = await storage.getSessionStats(userId);
       res.json(stats);
     } catch (error) {
+      console.error("Error fetching analytics:", error);
       res.status(500).json({ message: "Failed to fetch analytics" });
     }
   });

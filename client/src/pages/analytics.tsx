@@ -1,10 +1,37 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { type Session, type Venue } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingDown, TrendingUp, Calendar, MapPin, DollarSign, Trophy } from "lucide-react";
 
 export default function Analytics() {
-  const { data: analytics } = useQuery({
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+    }
+  }, [isAuthenticated, authLoading, toast]);
+
+  const { data: analytics } = useQuery<{
+    totalSessions: number;
+    totalSpent: number;
+    totalWon: number;
+    netProfit: number;
+    netLoss?: number;
+    bestWin?: number;
+  }>({
     queryKey: ["/api/analytics"],
   });
 
@@ -126,9 +153,9 @@ export default function Analytics() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Net Loss</p>
-                <p className="text-2xl font-semibold text-gray-900" data-testid="text-net-loss">
-                  ${analytics.netLoss?.toFixed(2) || '0.00'}
+                <p className="text-sm font-medium text-gray-600">Net Profit/Loss</p>
+                <p className={`text-2xl font-semibold ${analytics.netProfit >= 0 ? 'text-success' : 'text-error'}`} data-testid="text-net-loss">
+                  ${analytics.netProfit?.toFixed(2) || '0.00'}
                 </p>
               </div>
               <div className="p-3 bg-gray-100 rounded-full">
@@ -142,9 +169,9 @@ export default function Analytics() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Best Win</p>
-                <p className="text-2xl font-semibold text-success" data-testid="text-best-win">
-                  ${analytics.bestWin?.toFixed(2) || '0.00'}
+                <p className="text-sm font-medium text-gray-600">Total Sessions</p>
+                <p className="text-2xl font-semibold text-primary" data-testid="text-total-sessions">
+                  {analytics.totalSessions || 0}
                 </p>
               </div>
               <div className="p-3 bg-yellow-100 rounded-full">
