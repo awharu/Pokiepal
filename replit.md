@@ -8,6 +8,17 @@ Pokies Tracker NZ is a full-stack web application designed to help users track t
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### Deployment Configuration Fixes (August 18, 2025)
+- Enhanced server error handling to prevent application crashes during deployment
+- Added comprehensive production mode configuration with proper static file serving
+- Implemented global process error handlers for uncaught exceptions and unhandled rejections
+- Added robust startup error handling with detailed logging for debugging deployment issues
+- Verified production build process creates proper dist/public directory structure
+- Confirmed server listens on 0.0.0.0 with PORT environment variable support
+- All deployment prerequisites now properly implemented and tested
+
 ## System Architecture
 
 ### Frontend Architecture
