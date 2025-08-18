@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { insertSessionSchema, type Venue, type InsertSession } from "@shared/schema";
+import { type Venue } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -13,10 +13,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { z } from "zod";
 
-const sessionFormSchema = insertSessionSchema.extend({
+const sessionFormSchema = z.object({
+  venueId: z.string().min(1, "Please select a venue"),
   date: z.string().min(1, "Date is required"),
+  startTime: z.string().min(1, "Start time is required"),
+  gameType: z.string().optional(),
   amountSpent: z.string().min(1, "Amount spent is required"),
   amountWon: z.string().optional(),
+  durationHours: z.number().optional(),
+  durationMinutes: z.number().optional(),
+  notes: z.string().optional(),
   customVenueName: z.string().optional(),
   customVenueAddress: z.string().optional(),
 }).refine((data) => {
@@ -76,7 +82,8 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
 
   const createSessionMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest("POST", "/api/sessions", data);
+      const response = await apiRequest("POST", "/api/sessions", data);
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
@@ -105,11 +112,11 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
       
       // If custom location, create the venue first
       if (data.venueId === "custom" && data.customVenueName && data.customVenueAddress) {
-        const customVenueResponse = await apiRequest("POST", "/api/venues/custom", {
+        const response = await apiRequest("POST", "/api/venues/custom", {
           name: data.customVenueName,
           address: data.customVenueAddress,
         });
-        const customVenue = await customVenueResponse.json();
+        const customVenue = await response.json();
         venueId = customVenue.id;
         
         // Invalidate venues query to refresh the list

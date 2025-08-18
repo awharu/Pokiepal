@@ -163,15 +163,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       
-      // Convert date string to Date object and add userId
+      console.log("Creating session for user:", userId);
+      console.log("Request body:", req.body);
+      
+      // Convert date string to Date object and ensure amounts are strings for decimal type
       const processedBody = {
         ...req.body,
         userId,
-        date: req.body.date ? new Date(req.body.date) : undefined
+        date: req.body.date ? new Date(req.body.date) : undefined,
+        amountSpent: String(req.body.amountSpent || "0"),
+        amountWon: String(req.body.amountWon || "0"),
+        durationHours: parseInt(req.body.durationHours) || 0,
+        durationMinutes: parseInt(req.body.durationMinutes) || 0
       };
+      
+      console.log("Processed body:", processedBody);
       
       const result = insertSessionSchema.safeParse(processedBody);
       if (!result.success) {
+        console.error("Validation errors:", result.error.errors);
         return res.status(400).json({ 
           message: "Invalid session data", 
           errors: result.error.errors 
@@ -179,6 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const session = await storage.createSession(result.data);
+      console.log("Session created successfully:", session.id);
       res.status(201).json(session);
     } catch (error) {
       console.error("Error creating session:", error);

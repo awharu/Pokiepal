@@ -177,6 +177,10 @@ export default function Home() {
             onSuccess={() => {
               setShowSessionForm(false);
               setSelectedVenue(null);
+            }}
+            onCancel={() => {
+              setShowSessionForm(false);
+              setSelectedVenue(null);
             }} 
           />
         </DialogContent>
