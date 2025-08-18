@@ -55,7 +55,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Scraping error:', error);
-      res.status(500).json({ message: "Failed to add venues", error: error.message });
+      res.status(500).json({ message: "Failed to add venues", error: (error as Error).message });
     }
   });
 
