@@ -33,9 +33,11 @@ const sessionFormSchema = insertSessionSchema.extend({
 type SessionFormData = z.infer<typeof sessionFormSchema>;
 
 interface SessionFormProps {
-  venues: Venue[];
+  venues?: Venue[];
   onSuccess?: () => void;
+  onCancel?: () => void;
   selectedVenue?: Venue | null;
+  editingSession?: any;
 }
 
 const gameTypes = [
@@ -50,7 +52,7 @@ const gameTypes = [
   "Other"
 ];
 
-export default function SessionForm({ venues, onSuccess, selectedVenue }: SessionFormProps) {
+export default function SessionForm({ venues = [], onSuccess, onCancel, selectedVenue, editingSession }: SessionFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCustomLocation, setIsCustomLocation] = useState(false);
   const { toast } = useToast();
@@ -73,7 +75,7 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
   });
 
   const createSessionMutation = useMutation({
-    mutationFn: async (data: InsertSession) => {
+    mutationFn: async (data: any) => {
       return await apiRequest("POST", "/api/sessions", data);
     },
     onSuccess: () => {
@@ -118,7 +120,7 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
       const dateObj = new Date(data.date);
       dateObj.setHours(12, 0, 0, 0); // Set to noon to avoid timezone issues
       
-      const sessionData: InsertSession = {
+      const sessionData: any = {
         venueId: venueId,
         date: dateObj,
         startTime: data.startTime,
@@ -386,7 +388,7 @@ export default function SessionForm({ venues, onSuccess, selectedVenue }: Sessio
           <Button 
             type="button" 
             variant="outline"
-            onClick={() => onSuccess?.()} 
+            onClick={() => onCancel?.()} 
             data-testid="button-cancel"
           >
             Cancel

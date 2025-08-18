@@ -7,6 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/home";
 import Sessions from "@/pages/sessions";
 import Analytics from "@/pages/analytics";
+import MapPage from "@/pages/map";
+import SettingsPage from "@/pages/settings";
 import Landing from "@/pages/Landing";
 import NotFound from "@/pages/not-found";
 import BottomNavigation from "@/components/bottom-navigation";
@@ -21,8 +23,10 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Home} />
+          <Route path="/map" component={MapPage} />
           <Route path="/sessions" component={Sessions} />
           <Route path="/analytics" component={Analytics} />
+          <Route path="/settings" component={SettingsPage} />
         </>
       )}
       <Route component={NotFound} />
@@ -45,7 +49,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center space-x-4">
               {user && (
                 <span className="text-sm">
-                  {(user as any).firstName || (user as any).email || 'User'}
+                  {(user as any)?.firstName || (user as any)?.email || 'User'}
                 </span>
               )}
               <a 
