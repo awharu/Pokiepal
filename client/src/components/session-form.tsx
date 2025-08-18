@@ -131,7 +131,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
         venueId: venueId,
         date: dateObj,
         startTime: data.startTime,
-        gameType: data.gameType || null,
+        gameType: data.gameType || "",
         amountSpent: data.amountSpent,
         amountWon: data.amountWon || "0",
         durationHours: data.durationHours || 0,
@@ -175,14 +175,10 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
                   {venues && venues.length > 0 ? (
                     venues.map((venue) => (
                       <SelectItem key={venue.id} value={venue.id}>
-                        <span className="flex items-center">
-                          {venue.name}
-                          {venue.distance !== undefined && venue.distance < 999999 && (
-                            <span className="text-gray-500 ml-2 text-sm">
-                              ({venue.distance.toFixed(1)}km)
-                            </span>
-                          )}
-                        </span>
+                        {venue.name}
+                        {venue.distance !== undefined && venue.distance < 999999 && 
+                          ` (${venue.distance.toFixed(1)}km)`
+                        }
                       </SelectItem>
                     ))
                   ) : (
@@ -273,7 +269,7 @@ export default function SessionForm({ venues = [], onSuccess, onCancel, selected
           render={({ field }) => (
             <FormItem>
               <FormLabel>Game Type (Optional)</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
+              <Select onValueChange={field.onChange} value={field.value || undefined}>
                 <FormControl>
                   <SelectTrigger data-testid="select-game-type">
                     <SelectValue placeholder="Select game type (optional)..." />
